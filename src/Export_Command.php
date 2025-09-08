@@ -2,26 +2,26 @@
 
 use WP_CLI\Utils;
 
-// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Changing breaks Phar compat.
+// phpcs:ignore FinPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Changing breaks Phar compat.
 define( 'WP_CLI_EXPORT_COMMAND_NO_SPLIT', '-1' );
 
 /**
- * Exports WordPress content to a WXR file.
+ * Exports FinPress content to a WXR file.
  *
  * ## EXAMPLES
  *
  *     # Export posts published by the user between given start and end date
- *     $ wp export --dir=/tmp/ --user=admin --post_type=post --start_date=2011-01-01 --end_date=2011-12-31
+ *     $ fp export --dir=/tmp/ --user=admin --post_type=post --start_date=2011-01-01 --end_date=2011-12-31
  *     Starting export process...
- *     Writing to file /tmp/staging.wordpress.2016-05-24.000.xml
+ *     Writing to file /tmp/staging.finpress.2016-05-24.000.xml
  *     Success: All done with export.
  *
- * @package wp-cli
+ * @package fp-cli
  */
 class Export_Command extends WP_CLI_Command {
 
 	/**
-	* Initialize the array of arguments that will be eventually be passed to export_wp.
+	* Initialize the array of arguments that will be eventually be passed to export_fp.
 	*
 	* @var array
 	*/
@@ -33,7 +33,7 @@ class Export_Command extends WP_CLI_Command {
 	private $wxr_path;
 
 	/**
-	 * Exports WordPress content to a WXR file.
+	 * Exports FinPress content to a WXR file.
 	 *
 	 * Generates one or more WXR files containing authors, terms, posts,
 	 * comments, and attachments. WXR files do not include site configuration
@@ -58,7 +58,7 @@ class Export_Command extends WP_CLI_Command {
 	 * ---
 	 *
 	 * [--filename_format=<format>]
-	 * : Use a custom format for export filenames. Defaults to '{site}.wordpress.{date}.{n}.xml'.
+	 * : Use a custom format for export filenames. Defaults to '{site}.finpress.{date}.{n}.xml'.
 	 *
 	 * [--include_once=<before_posts>]
 	 * : Include specified export section only in the first export file. Valid options
@@ -112,21 +112,21 @@ class Export_Command extends WP_CLI_Command {
 	 * ## EXAMPLES
 	 *
 	 *     # Export posts published by the user between given start and end date
-	 *     $ wp export --dir=/tmp/ --user=admin --post_type=post --start_date=2011-01-01 --end_date=2011-12-31
+	 *     $ fp export --dir=/tmp/ --user=admin --post_type=post --start_date=2011-01-01 --end_date=2011-12-31
 	 *     Starting export process...
-	 *     Writing to file /tmp/staging.wordpress.2016-05-24.000.xml
+	 *     Writing to file /tmp/staging.finpress.2016-05-24.000.xml
 	 *     Success: All done with export.
 	 *
 	 *     # Export posts by IDs
-	 *     $ wp export --dir=/tmp/ --post__in=123,124,125
+	 *     $ fp export --dir=/tmp/ --post__in=123,124,125
 	 *     Starting export process...
-	 *     Writing to file /tmp/staging.wordpress.2016-05-24.000.xml
+	 *     Writing to file /tmp/staging.finpress.2016-05-24.000.xml
 	 *     Success: All done with export.
 	 *
 	 *     # Export a random subset of content
-	 *     $ wp export --post__in="$(wp post list --post_type=post --orderby=rand --posts_per_page=8 --format=ids)"
+	 *     $ fp export --post__in="$(fp post list --post_type=post --orderby=rand --posts_per_page=8 --format=ids)"
 	 *     Starting export process...
-	 *     Writing to file /var/www/example.com/public_html/staging.wordpress.2016-05-24.000.xml
+	 *     Writing to file /var/www/example.com/public_html/staging.finpress.2016-05-24.000.xml
 	 *     Success: All done with export.
 	 */
 	public function __invoke( $_, $assoc_args ) {
@@ -146,7 +146,7 @@ class Export_Command extends WP_CLI_Command {
 			'start_id'           => null,
 			'skip_comments'      => null,
 			'max_file_size'      => 15,
-			'filename_format'    => '{site}.wordpress.{date}.{n}.xml',
+			'filename_format'    => '{site}.finpress.{date}.{n}.xml',
 			'include_once'       => null,
 			'allow_orphan_terms' => null,
 		];
@@ -159,7 +159,7 @@ class Export_Command extends WP_CLI_Command {
 			$defaults['with_attachments'] = false;
 		}
 
-		$assoc_args = wp_parse_args( $assoc_args, $defaults );
+		$assoc_args = fp_parse_args( $assoc_args, $defaults );
 
 		$this->validate_args( $assoc_args );
 
@@ -169,7 +169,7 @@ class Export_Command extends WP_CLI_Command {
 			$defaults['with_attachments']
 		);
 
-		if ( ! function_exists( 'wp_export' ) ) {
+		if ( ! function_exists( 'fp_export' ) ) {
 			self::load_export_api();
 		}
 
@@ -178,16 +178,16 @@ class Export_Command extends WP_CLI_Command {
 		}
 
 		add_action(
-			'wp_export_new_file',
+			'fp_export_new_file',
 			static function ( $file_path ) {
 				WP_CLI::log( sprintf( 'Writing to file %s', $file_path ) );
-				Utils\wp_clear_object_cache();
+				Utils\fp_clear_object_cache();
 			}
 		);
 
 		try {
 			if ( $this->stdout ) {
-				wp_export(
+				fp_export(
 					[
 						'filters'     => $this->export_args,
 						'writer'      => 'WP_Export_File_Writer',
@@ -195,7 +195,7 @@ class Export_Command extends WP_CLI_Command {
 					]
 				);
 			} else {
-				wp_export(
+				fp_export(
 					[
 						'filters'     => $this->export_args,
 						'writer'      => 'WP_Export_Split_Files_Writer',
@@ -222,7 +222,7 @@ class Export_Command extends WP_CLI_Command {
 		if ( empty( $sitename ) ) {
 			$sitename = 'site';
 		}
-		return str_replace( [ '{site}', '{date}', '{n}' ], [ $sitename, date( 'Y-m-d' ), '%03d' ], $filename_format ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date
+		return str_replace( [ '{site}', '{date}', '{n}' ], [ $sitename, date( 'Y-m-d' ), '%03d' ], $filename_format ); // phpcs:ignore FinPress.DateTime.RestrictedFunctions.date_date
 	}
 
 	public static function load_export_api() {
@@ -275,7 +275,7 @@ class Export_Command extends WP_CLI_Command {
 			WP_CLI::warning( sprintf( 'The start_date %s is invalid.', $date ) );
 			return false;
 		}
-		$this->export_args['start_date'] = date( 'Y-m-d', $time ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date
+		$this->export_args['start_date'] = date( 'Y-m-d', $time ); // phpcs:ignore FinPress.DateTime.RestrictedFunctions.date_date
 		return true;
 	}
 
@@ -289,7 +289,7 @@ class Export_Command extends WP_CLI_Command {
 			WP_CLI::warning( sprintf( 'The end_date %s is invalid.', $date ) );
 			return false;
 		}
-		$this->export_args['end_date'] = date( 'Y-m-d', $time ); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date
+		$this->export_args['end_date'] = date( 'Y-m-d', $time ); // phpcs:ignore FinPress.DateTime.RestrictedFunctions.date_date
 		return true;
 	}
 
@@ -379,9 +379,9 @@ class Export_Command extends WP_CLI_Command {
 			return true;
 		}
 
-		// phpcs:ignore WordPress.WP.DeprecatedFunctions.get_users_of_blogFound -- Fallback.
+		// phpcs:ignore FinPress.FP.DeprecatedFunctions.get_users_of_blogFound -- Fallback.
 		$authors = function_exists( 'get_users' ) ? get_users() : get_users_of_blog();
-		if ( empty( $authors ) || is_wp_error( $authors ) ) {
+		if ( empty( $authors ) || is_fp_error( $authors ) ) {
 			WP_CLI::warning( 'Could not find any authors in this blog.' );
 			return false;
 		}
@@ -428,7 +428,7 @@ class Export_Command extends WP_CLI_Command {
 		}
 
 		$term = category_exists( $category );
-		if ( empty( $term ) || is_wp_error( $term ) ) {
+		if ( empty( $term ) || is_fp_error( $term ) ) {
 			WP_CLI::warning( sprintf( 'Could not find a category matching %s.', $category ) );
 			return false;
 		}
@@ -442,7 +442,7 @@ class Export_Command extends WP_CLI_Command {
 		}
 
 		$stati = get_post_stati();
-		if ( empty( $stati ) || is_wp_error( $stati ) ) {
+		if ( empty( $stati ) || is_fp_error( $stati ) ) {
 			WP_CLI::warning( 'Could not find any post stati.' );
 			return false;
 		}
