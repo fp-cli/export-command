@@ -7,7 +7,7 @@ class WP_Post_IDs_Iterator implements Iterator {
 	private $results = array();
 
 	public function __construct( $post_ids, $limit = null ) {
-		$this->db       = $GLOBALS['fpdb'];
+		$this->db       = $GLOBALS['findb'];
 		$this->post_ids = $post_ids;
 		$this->ids_left = $post_ids;
 		if ( ! is_null( $limit ) ) {
@@ -52,7 +52,7 @@ class WP_Post_IDs_Iterator implements Iterator {
 
 	private function load_next_posts_from_db() {
 		$next_batch_post_ids = array_splice( $this->ids_left, 0, $this->limit );
-		$in_post_ids_sql     = _fp_export_build_IN_condition( 'ID', $next_batch_post_ids );
+		$in_post_ids_sql     = _fin_export_build_IN_condition( 'ID', $next_batch_post_ids );
 		$this->results       = $this->db->get_results( "SELECT * FROM {$this->db->posts} WHERE {$in_post_ids_sql}" );
 		if ( ! $this->results ) {
 			if ( $this->db->last_error ) {

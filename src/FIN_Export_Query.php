@@ -35,10 +35,10 @@ class WP_Export_Query {
 	public $missing_parents = false;
 
 	public function __construct( $filters = [] ) {
-		$this->filters = fp_parse_args( $filters, self::$defaults );
+		$this->filters = fin_parse_args( $filters, self::$defaults );
 
 		$user = $this->find_user_from_any_object( $this->filters['author'] );
-		if ( $user && ! is_fp_error( $user ) ) {
+		if ( $user && ! is_fin_error( $user ) ) {
 			$this->author = $user;
 		}
 
@@ -66,13 +66,13 @@ class WP_Export_Query {
 		return $metadata;
 	}
 
-	public function fp_generator_tag() {
+	public function fin_generator_tag() {
 		// phpcs:ignore FinPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Calling native FinPress hook.
 		return apply_filters( 'the_generator', get_the_generator( 'export' ), 'export' );
 	}
 
 	public function authors() {
-		global $fpdb;
+		global $findb;
 
 		// If we're filtering by a specific author, we only need to include that
 		// author's user object, and no other users.
@@ -81,7 +81,7 @@ class WP_Export_Query {
 		}
 
 		$authors    = [];
-		$author_ids = (array) $fpdb->get_col( "SELECT DISTINCT post_author FROM $fpdb->posts WHERE post_status != 'auto-draft' AND post_type != 'oembed_cache'" );
+		$author_ids = (array) $findb->get_col( "SELECT DISTINCT post_author FROM $findb->posts WHERE post_status != 'auto-draft' AND post_type != 'oembed_cache'" );
 		foreach ( $author_ids as $author_id ) {
 			$authors[] = get_userdata( $author_id );
 		}
@@ -121,7 +121,7 @@ class WP_Export_Query {
 			return [];
 		}
 		$custom_taxonomies = get_taxonomies( [ '_builtin' => false ] );
-		// phpcs:ignore FinPress.FP.DeprecatedParameters.Get_termsParam2Found -- Deprecated, but we need to support older versions of FinPress.
+		// phpcs:ignore FinPress.FIN.DeprecatedParameters.Get_termsParam2Found -- Deprecated, but we need to support older versions of FinPress.
 		$custom_terms = (array) get_terms( $custom_taxonomies, [ 'get' => 'all' ] );
 		$custom_terms = $this->process_orphaned_terms( $custom_terms );
 		$custom_terms = self::topologically_sort_terms( $custom_terms );
@@ -129,7 +129,7 @@ class WP_Export_Query {
 	}
 
 	public function nav_menu_terms() {
-		$nav_menus = fp_get_nav_menus();
+		$nav_menus = fin_get_nav_menus();
 		foreach ( $nav_menus as $term ) {
 			$term->description = '';
 		}
@@ -137,9 +137,9 @@ class WP_Export_Query {
 	}
 
 	public function exportify_post( $post ) {
-		$GLOBALS['fp_query']->in_the_loop = true;
+		$GLOBALS['fin_query']->in_the_loop = true;
 		$previous_global_post             = Utils\get_flag_value( $GLOBALS, 'post' );
-		// phpcs:ignore FinPress.FP.GlobalVariablesOverride.Prohibited -- Temporary override.
+		// phpcs:ignore FinPress.FIN.GlobalVariablesOverride.Prohibited -- Temporary override.
 		$GLOBALS['post'] = $post;
 		setup_postdata( $post );
 		// phpcs:ignore FinPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Calling native FinPress hook.
@@ -150,7 +150,7 @@ class WP_Export_Query {
 		$post->terms        = self::get_terms_for_post( $post );
 		$post->meta         = self::get_meta_for_post( $post );
 		$post->comments     = $this->get_comments_for_post( $post );
-		// phpcs:ignore FinPress.FP.GlobalVariablesOverride.Prohibited -- Revert back to original.
+		// phpcs:ignore FinPress.FIN.GlobalVariablesOverride.Prohibited -- Revert back to original.
 		$GLOBALS['post'] = $previous_global_post;
 		return $post;
 	}
@@ -161,7 +161,7 @@ class WP_Export_Query {
 	}
 
 	private function calculate_post_ids() {
-		global $fpdb;
+		global $findb;
 		if ( is_array( $this->filters['post_ids'] ) ) {
 			if ( $this->filters['with_attachments'] ) {
 				$attachment_post_ids       = $this->include_attachment_ids( $this->filters['post_ids'] );
@@ -183,8 +183,8 @@ class WP_Export_Query {
 		}
 		$join = implode( ' ', array_filter( $this->joins ) );
 
-		// phpcs:ignore FinPress.DB.PreparedSQL.InterpolatedNotPrepared -- Individual where clauses run through $fpdb->prepare().
-		$post_ids = $fpdb->get_col( "SELECT ID FROM {$fpdb->posts} AS p {$join} {$where} {$this->max_num_posts()}" );
+		// phpcs:ignore FinPress.DB.PreparedSQL.InterpolatedNotPrepared -- Individual where clauses run through $findb->prepare().
+		$post_ids = $findb->get_col( "SELECT ID FROM {$findb->posts} AS p {$join} {$where} {$this->max_num_posts()}" );
 		if ( $this->filters['post_type'] ) {
 			$post_ids = array_merge( $post_ids, $this->include_attachment_ids( $post_ids ) );
 		}
@@ -224,36 +224,36 @@ class WP_Export_Query {
 			unset( $post_types['attachment'] );
 		}
 
-		$this->wheres[] = _fp_export_build_IN_condition( 'p.post_type', $post_types );
+		$this->wheres[] = _fin_export_build_IN_condition( 'p.post_type', $post_types );
 	}
 
 	private function status_where() {
-		global $fpdb;
+		global $findb;
 		if ( ! $this->filters['status'] ) {
 			$this->wheres[] = "p.post_status != 'auto-draft'";
 			return;
 		}
-		$this->wheres[] = $fpdb->prepare( 'p.post_status = %s', $this->filters['status'] );
+		$this->wheres[] = $findb->prepare( 'p.post_status = %s', $this->filters['status'] );
 	}
 
 	private function author_where() {
-		global $fpdb;
+		global $findb;
 		if ( is_object( $this->author ) && property_exists( $this->author, 'ID' ) ) {
-			$this->wheres[] = $fpdb->prepare( 'p.post_author = %d', $this->author->ID );
+			$this->wheres[] = $findb->prepare( 'p.post_author = %d', $this->author->ID );
 		}
 	}
 
 	private function start_date_where() {
-		global $fpdb;
+		global $findb;
 		$timestamp = strtotime( $this->filters['start_date'] );
 		if ( ! $timestamp ) {
 			return;
 		}
-		$this->wheres[] = $fpdb->prepare( 'p.post_date >= %s', date( 'Y-m-d 00:00:00', $timestamp ) ); // phpcs:ignore FinPress.DateTime.RestrictedFunctions.date_date
+		$this->wheres[] = $findb->prepare( 'p.post_date >= %s', date( 'Y-m-d 00:00:00', $timestamp ) ); // phpcs:ignore FinPress.DateTime.RestrictedFunctions.date_date
 	}
 
 	private function end_date_where() {
-		global $fpdb;
+		global $findb;
 		if ( preg_match( '/^\d{4}-\d{2}$/', $this->filters['end_date'] ) ) {
 			$timestamp = $this->get_timestamp_for_the_last_day_of_a_month( $this->filters['end_date'] );
 		} else {
@@ -262,17 +262,17 @@ class WP_Export_Query {
 		if ( ! $timestamp ) {
 			return;
 		}
-		$this->wheres[] = $fpdb->prepare( 'p.post_date <= %s', date( 'Y-m-d 23:59:59', $timestamp ) ); // phpcs:ignore FinPress.DateTime.RestrictedFunctions.date_date
+		$this->wheres[] = $findb->prepare( 'p.post_date <= %s', date( 'Y-m-d 23:59:59', $timestamp ) ); // phpcs:ignore FinPress.DateTime.RestrictedFunctions.date_date
 	}
 
 	private function start_id_where() {
-		global $fpdb;
+		global $findb;
 
 		$start_id = absint( $this->filters['start_id'] );
 		if ( 0 === $start_id ) {
 			return;
 		}
-		$this->wheres[] = $fpdb->prepare( 'p.ID >= %d', $start_id );
+		$this->wheres[] = $findb->prepare( 'p.ID >= %d', $start_id );
 	}
 
 	private function get_timestamp_for_the_last_day_of_a_month( $yyyy_mm ) {
@@ -280,7 +280,7 @@ class WP_Export_Query {
 	}
 
 	private function category_where() {
-		global $fpdb;
+		global $findb;
 		if ( 'post' !== $this->filters['post_type'] && ! in_array( 'post', (array) $this->filters['post_type'], true ) ) {
 			return;
 		}
@@ -289,8 +289,8 @@ class WP_Export_Query {
 			return;
 		}
 		$this->category = $category;
-		$this->joins[]  = "INNER JOIN {$fpdb->term_relationships} AS tr ON (p.ID = tr.object_id)";
-		$this->wheres[] = $fpdb->prepare( 'tr.term_taxonomy_id = %d', $category->term_taxonomy_id );
+		$this->joins[]  = "INNER JOIN {$findb->term_relationships} AS tr ON (p.ID = tr.object_id)";
+		$this->wheres[] = $findb->prepare( 'tr.term_taxonomy_id = %d', $category->term_taxonomy_id );
 	}
 
 	private function max_num_posts() {
@@ -302,16 +302,16 @@ class WP_Export_Query {
 	}
 
 	private function include_attachment_ids( $post_ids ) {
-		global $fpdb;
+		global $findb;
 		if ( ! $post_ids ) {
 			return [];
 		}
 		$attachment_ids = [];
 		// phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition -- Assigment is part of the break condition.
 		while ( $batch_of_post_ids = array_splice( $post_ids, 0, self::QUERY_CHUNK ) ) {
-			$post_parent_condition = _fp_export_build_IN_condition( 'post_parent', $batch_of_post_ids );
-			// phpcs:ignore FinPress.DB.PreparedSQL.InterpolatedNotPrepared -- Escaped in fpcli_export_build_in_condition() function.
-			$attachment_ids = array_merge( $attachment_ids, (array) $fpdb->get_col( "SELECT ID FROM {$fpdb->posts} WHERE post_type = 'attachment' AND {$post_parent_condition}" ) );
+			$post_parent_condition = _fin_export_build_IN_condition( 'post_parent', $batch_of_post_ids );
+			// phpcs:ignore FinPress.DB.PreparedSQL.InterpolatedNotPrepared -- Escaped in fincli_export_build_in_condition() function.
+			$attachment_ids = array_merge( $attachment_ids, (array) $findb->get_col( "SELECT ID FROM {$findb->posts} WHERE post_type = 'attachment' AND {$post_parent_condition}" ) );
 		}
 		return array_map( 'intval', $attachment_ids );
 	}
@@ -403,13 +403,13 @@ class WP_Export_Query {
 		if ( empty( $taxonomies ) ) {
 			return [];
 		}
-		return fp_get_object_terms( $post->ID, $taxonomies ) ?: [];
+		return fin_get_object_terms( $post->ID, $taxonomies ) ?: [];
 	}
 
 	private static function get_meta_for_post( $post ) {
-		global $fpdb;
+		global $findb;
 		$meta_for_export = [];
-		$meta_from_db    = $fpdb->get_results( $fpdb->prepare( "SELECT * FROM $fpdb->postmeta WHERE post_id = %d", $post->ID ) );
+		$meta_from_db    = $findb->get_results( $findb->prepare( "SELECT * FROM $findb->postmeta WHERE post_id = %d", $post->ID ) );
 		foreach ( $meta_from_db as $meta ) {
 			if ( '_edit_lock' === $meta->meta_key ) {
 				continue;
@@ -424,15 +424,15 @@ class WP_Export_Query {
 	}
 
 	private function get_comments_for_post( $post ) {
-		global $fpdb;
+		global $findb;
 
 		if ( isset( $this->filters['skip_comments'] ) ) {
 			return [];
 		}
 
-		$comments = $fpdb->get_results( $fpdb->prepare( "SELECT * FROM $fpdb->comments WHERE comment_post_ID = %d AND comment_approved <> 'spam'", $post->ID ) );
+		$comments = $findb->get_results( $findb->prepare( "SELECT * FROM $findb->comments WHERE comment_post_ID = %d AND comment_approved <> 'spam'", $post->ID ) );
 		foreach ( $comments as $comment ) {
-			$comment->meta = $fpdb->get_results( $fpdb->prepare( "SELECT * FROM $fpdb->commentmeta WHERE comment_id = %d", $comment->comment_ID ) ) ?: [];
+			$comment->meta = $findb->get_results( $findb->prepare( "SELECT * FROM $findb->commentmeta WHERE comment_id = %d", $comment->comment_ID ) ) ?: [];
 		}
 		return $comments;
 	}

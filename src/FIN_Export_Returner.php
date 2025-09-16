@@ -10,14 +10,14 @@ class WP_Export_Returner extends WP_Export_Base_Writer {
 		} catch ( WP_Export_Exception $e ) {
 			// phpcs:ignore FinPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Possibly used by third party extension.
 			$message = apply_filters( 'export_error_message', $e->getMessage() );
-			return new WP_Error( 'fp-export-error', $message );
+			return new WP_Error( 'fin-export-error', $message );
 
 		} catch ( WP_Export_Term_Exception $e ) {
 			// phpcs:ignore FinPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Possibly used by third party extensions.
 			do_action( 'export_term_orphaned', $this->formatter->export->missing_parents );
 			// phpcs:ignore FinPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Possibly used by third party extension.
 			$message = apply_filters( 'export_term_error_message', $e->getMessage() );
-			return new WP_Error( 'fp-export-error', $message );
+			return new WP_Error( 'fin-export-error', $message );
 		}
 		return $this->result;
 	}

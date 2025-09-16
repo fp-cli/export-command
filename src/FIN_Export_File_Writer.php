@@ -12,7 +12,7 @@ class WP_Export_File_Writer extends WP_Export_Base_Writer {
 	public function export() {
 		$this->f = fopen( $this->file_name, 'w' );
 		if ( ! $this->f ) {
-			throw new WP_Export_Exception( "FP Export: error opening {$this->file_name} for writing." );
+			throw new WP_Export_Exception( "FIN Export: error opening {$this->file_name} for writing." );
 		}
 
 		try {
@@ -31,7 +31,7 @@ class WP_Export_File_Writer extends WP_Export_Base_Writer {
 	protected function write( $xml ) {
 		$res = fwrite( $this->f, $xml );
 		if ( false === $res ) {
-			throw new WP_Export_Exception( 'FP Export: error writing to export file.' );
+			throw new WP_Export_Exception( 'FIN Export: error writing to export file.' );
 		}
 	}
 }

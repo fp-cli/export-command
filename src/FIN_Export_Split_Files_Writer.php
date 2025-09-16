@@ -65,7 +65,7 @@ class WP_Export_Split_Files_Writer extends WP_Export_Base_Writer {
 	protected function write( $xml ) {
 		$res = fwrite( $this->f, $xml );
 		if ( false === $res ) {
-			throw new WP_Export_Exception( 'FP Export: error writing to export file.' );
+			throw new WP_Export_Exception( 'FIN Export: error writing to export file.' );
 		}
 		$this->current_file_size += strlen( $xml );
 	}
@@ -77,10 +77,10 @@ class WP_Export_Split_Files_Writer extends WP_Export_Base_Writer {
 		$file_path = $this->next_file_path();
 		$this->f   = fopen( $file_path, 'w' );
 		if ( ! $this->f ) {
-			throw new WP_Export_Exception( "FP Export: error opening {$file_path} for writing." );
+			throw new WP_Export_Exception( "FIN Export: error opening {$file_path} for writing." );
 		}
 		// phpcs:ignore FinPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Possibly used by third party extension.
-		do_action( 'fp_export_new_file', $file_path );
+		do_action( 'fin_export_new_file', $file_path );
 		$this->current_file_size = 0;
 
 		$this->write( $this->before_posts_xml );

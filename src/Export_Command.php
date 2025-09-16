@@ -11,17 +11,17 @@ define( 'WP_CLI_EXPORT_COMMAND_NO_SPLIT', '-1' );
  * ## EXAMPLES
  *
  *     # Export posts published by the user between given start and end date
- *     $ fp export --dir=/tmp/ --user=admin --post_type=post --start_date=2011-01-01 --end_date=2011-12-31
+ *     $ fin export --dir=/tmp/ --user=admin --post_type=post --start_date=2011-01-01 --end_date=2011-12-31
  *     Starting export process...
  *     Writing to file /tmp/staging.finpress.2016-05-24.000.xml
  *     Success: All done with export.
  *
- * @package fp-cli
+ * @package fin-cli
  */
 class Export_Command extends WP_CLI_Command {
 
 	/**
-	* Initialize the array of arguments that will be eventually be passed to export_fp.
+	* Initialize the array of arguments that will be eventually be passed to export_fin.
 	*
 	* @var array
 	*/
@@ -112,19 +112,19 @@ class Export_Command extends WP_CLI_Command {
 	 * ## EXAMPLES
 	 *
 	 *     # Export posts published by the user between given start and end date
-	 *     $ fp export --dir=/tmp/ --user=admin --post_type=post --start_date=2011-01-01 --end_date=2011-12-31
+	 *     $ fin export --dir=/tmp/ --user=admin --post_type=post --start_date=2011-01-01 --end_date=2011-12-31
 	 *     Starting export process...
 	 *     Writing to file /tmp/staging.finpress.2016-05-24.000.xml
 	 *     Success: All done with export.
 	 *
 	 *     # Export posts by IDs
-	 *     $ fp export --dir=/tmp/ --post__in=123,124,125
+	 *     $ fin export --dir=/tmp/ --post__in=123,124,125
 	 *     Starting export process...
 	 *     Writing to file /tmp/staging.finpress.2016-05-24.000.xml
 	 *     Success: All done with export.
 	 *
 	 *     # Export a random subset of content
-	 *     $ fp export --post__in="$(fp post list --post_type=post --orderby=rand --posts_per_page=8 --format=ids)"
+	 *     $ fin export --post__in="$(fin post list --post_type=post --orderby=rand --posts_per_page=8 --format=ids)"
 	 *     Starting export process...
 	 *     Writing to file /var/www/example.com/public_html/staging.finpress.2016-05-24.000.xml
 	 *     Success: All done with export.
@@ -159,7 +159,7 @@ class Export_Command extends WP_CLI_Command {
 			$defaults['with_attachments'] = false;
 		}
 
-		$assoc_args = fp_parse_args( $assoc_args, $defaults );
+		$assoc_args = fin_parse_args( $assoc_args, $defaults );
 
 		$this->validate_args( $assoc_args );
 
@@ -169,7 +169,7 @@ class Export_Command extends WP_CLI_Command {
 			$defaults['with_attachments']
 		);
 
-		if ( ! function_exists( 'fp_export' ) ) {
+		if ( ! function_exists( 'fin_export' ) ) {
 			self::load_export_api();
 		}
 
@@ -178,16 +178,16 @@ class Export_Command extends WP_CLI_Command {
 		}
 
 		add_action(
-			'fp_export_new_file',
+			'fin_export_new_file',
 			static function ( $file_path ) {
 				WP_CLI::log( sprintf( 'Writing to file %s', $file_path ) );
-				Utils\fp_clear_object_cache();
+				Utils\fin_clear_object_cache();
 			}
 		);
 
 		try {
 			if ( $this->stdout ) {
-				fp_export(
+				fin_export(
 					[
 						'filters'     => $this->export_args,
 						'writer'      => 'WP_Export_File_Writer',
@@ -195,7 +195,7 @@ class Export_Command extends WP_CLI_Command {
 					]
 				);
 			} else {
-				fp_export(
+				fin_export(
 					[
 						'filters'     => $this->export_args,
 						'writer'      => 'WP_Export_Split_Files_Writer',
@@ -379,9 +379,9 @@ class Export_Command extends WP_CLI_Command {
 			return true;
 		}
 
-		// phpcs:ignore FinPress.FP.DeprecatedFunctions.get_users_of_blogFound -- Fallback.
+		// phpcs:ignore FinPress.FIN.DeprecatedFunctions.get_users_of_blogFound -- Fallback.
 		$authors = function_exists( 'get_users' ) ? get_users() : get_users_of_blog();
-		if ( empty( $authors ) || is_fp_error( $authors ) ) {
+		if ( empty( $authors ) || is_fin_error( $authors ) ) {
 			WP_CLI::warning( 'Could not find any authors in this blog.' );
 			return false;
 		}
@@ -428,7 +428,7 @@ class Export_Command extends WP_CLI_Command {
 		}
 
 		$term = category_exists( $category );
-		if ( empty( $term ) || is_fp_error( $term ) ) {
+		if ( empty( $term ) || is_fin_error( $term ) ) {
 			WP_CLI::warning( sprintf( 'Could not find a category matching %s.', $category ) );
 			return false;
 		}
@@ -442,7 +442,7 @@ class Export_Command extends WP_CLI_Command {
 		}
 
 		$stati = get_post_stati();
-		if ( empty( $stati ) || is_fp_error( $stati ) ) {
+		if ( empty( $stati ) || is_fin_error( $stati ) ) {
 			WP_CLI::warning( 'Could not find any post stati.' );
 			return false;
 		}
